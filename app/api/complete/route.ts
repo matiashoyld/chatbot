@@ -61,6 +61,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    console.log(`[API] Request: provider=${provider}, model=${model}, prompt="${prompt.substring(0, 50)}...", temp=${temperature}, maxTokens=${maxTokens}, logprobs=${logprobs}`);
+
     const providerInstance = getProvider(provider);
 
     // Create a ReadableStream for Server-Sent Events
@@ -78,16 +80,21 @@ export async function POST(request: NextRequest) {
             logprobs
           );
 
+          let tokenCount = 0;
           for await (const tokenData of generator) {
+            tokenCount++;
             const data = JSON.stringify(tokenData);
             controller.enqueue(encoder.encode(`data: ${data}\n\n`));
           }
+
+          console.log(`[API] Completed: provider=${provider}, tokens=${tokenCount}`);
 
           // Send done signal
           controller.enqueue(encoder.encode('data: [DONE]\n\n'));
           controller.close();
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+          console.error(`[API] Error: provider=${provider}, error=${errorMessage}`);
           controller.enqueue(
             encoder.encode(`data: ${JSON.stringify({ error: errorMessage })}\n\n`)
           );

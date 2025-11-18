@@ -31,18 +31,33 @@ export class TogetherProvider implements BaseProvider {
     });
 
     let position = 0;
+    let chunkCount = 0;
 
     for await (const chunk of stream) {
+      chunkCount++;
       const choice = chunk.choices[0];
 
-      if (!choice || !choice.logprobs) continue;
+      console.log(`[Together] Chunk ${chunkCount}: hasChoice=${!!choice}, hasLogprobs=${!!choice?.logprobs}, text="${choice?.text?.substring(0, 20)}"`);
+
+      if (!choice) {
+        console.log(`[Together] Chunk ${chunkCount}: Skipped - no choice`);
+        continue;
+      }
 
       const token = choice.text;
-      const tokenLogprob = choice.logprobs.token_logprobs?.[0];
-      const topLogprobs = choice.logprobs.top_logprobs?.[0];
+      if (!token) {
+        console.log(`[Together] Chunk ${chunkCount}: Skipped - no token text`);
+        continue;
+      }
 
-      // Skip if token is undefined/null or if logprob is missing
-      if (!token || tokenLogprob === null || tokenLogprob === undefined) continue;
+      // Try to get logprobs, use fallback if not available
+      const hasLogprobs = !!choice.logprobs;
+      const tokenLogprob = choice.logprobs?.token_logprobs?.[0] ?? 0;
+      const topLogprobs = choice.logprobs?.top_logprobs?.[0];
+
+      if (!hasLogprobs) {
+        console.log(`[Together] Chunk ${chunkCount}: No logprobs, using fallback values`);
+      }
 
       const topAlternatives = [];
 
@@ -68,5 +83,7 @@ export class TogetherProvider implements BaseProvider {
         topAlternatives: topAlternatives.slice(0, 10),
       };
     }
+
+    console.log(`[Together] Stream ended: chunks=${chunkCount}, tokens=${position}`);
   }
 }
