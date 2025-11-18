@@ -28,25 +28,14 @@ export class TogetherProvider implements BaseProvider {
       top_p: topP,
       logprobs: Math.min(logprobs, 10),
       stream: true,
-      echo: false,
     });
 
     let position = 0;
-    let chunkCount = 0;
 
     for await (const chunk of stream) {
-      chunkCount++;
       const choice = chunk.choices[0];
 
-      if (!choice) {
-        console.log(`Together chunk ${chunkCount}: no choice`);
-        continue;
-      }
-
-      if (!choice.logprobs) {
-        console.log(`Together chunk ${chunkCount}: no logprobs, text="${choice.text}"`);
-        continue;
-      }
+      if (!choice || !choice.logprobs) continue;
 
       const token = choice.text;
       const tokenLogprob = choice.logprobs.token_logprobs?.[0];
@@ -79,7 +68,5 @@ export class TogetherProvider implements BaseProvider {
         topAlternatives: topAlternatives.slice(0, 10),
       };
     }
-
-    console.log(`Together: Stream ended. Total chunks: ${chunkCount}, tokens yielded: ${position}`);
   }
 }
