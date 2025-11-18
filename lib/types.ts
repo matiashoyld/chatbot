@@ -38,3 +38,12 @@ export interface ProviderConfig {
   models: ModelInfo[];
   requiresApiKey: boolean;
 }
+
+// Chat message types
+export interface ChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  tokens?: TokenData[];  // Only for assistant messages with visualization
+  timestamp: number;
+}
