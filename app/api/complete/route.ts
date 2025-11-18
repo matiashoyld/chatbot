@@ -78,18 +78,23 @@ export async function POST(request: NextRequest) {
             logprobs
           );
 
+          let tokenCount = 0;
           for await (const tokenData of generator) {
+            tokenCount++;
             const data = JSON.stringify(tokenData);
             controller.enqueue(encoder.encode(`data: ${data}\n\n`));
           }
 
-          // Send done signal
+          // Send done signal with debug info
+          console.log(`[${provider}] Streamed ${tokenCount} tokens`);
           controller.enqueue(encoder.encode('data: [DONE]\n\n'));
           controller.close();
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+          const stack = error instanceof Error ? error.stack : '';
+          console.error(`[${provider}] Error:`, errorMessage, stack);
           controller.enqueue(
-            encoder.encode(`data: ${JSON.stringify({ error: errorMessage })}\n\n`)
+            encoder.encode(`data: ${JSON.stringify({ error: `${errorMessage}\nStack: ${stack}` })}\n\n`)
           );
           controller.close();
         }
