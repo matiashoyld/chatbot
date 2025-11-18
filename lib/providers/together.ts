@@ -37,35 +37,36 @@ export class TogetherProvider implements BaseProvider {
 
       if (!choice || !choice.logprobs) continue;
 
-      const token = choice.text || '';
+      const token = choice.text;
       const tokenLogprob = choice.logprobs.token_logprobs?.[0];
       const topLogprobs = choice.logprobs.top_logprobs?.[0];
 
-      if (token && tokenLogprob !== null && tokenLogprob !== undefined) {
-        const topAlternatives = [];
+      // Skip if token is undefined/null or if logprob is missing
+      if (!token || tokenLogprob === null || tokenLogprob === undefined) continue;
 
-        if (topLogprobs) {
-          for (const [altToken, altLogprob] of Object.entries(topLogprobs)) {
-            if (altLogprob !== null) {
-              topAlternatives.push({
-                token: altToken,
-                logprob: altLogprob,
-                probability: Math.exp(altLogprob),
-              });
-            }
+      const topAlternatives = [];
+
+      if (topLogprobs) {
+        for (const [altToken, altLogprob] of Object.entries(topLogprobs)) {
+          if (altLogprob !== null) {
+            topAlternatives.push({
+              token: altToken,
+              logprob: altLogprob,
+              probability: Math.exp(altLogprob),
+            });
           }
         }
-
-        topAlternatives.sort((a, b) => b.probability - a.probability);
-
-        yield {
-          token,
-          logprob: tokenLogprob,
-          probability: Math.exp(tokenLogprob),
-          position: position++,
-          topAlternatives: topAlternatives.slice(0, 10),
-        };
       }
+
+      topAlternatives.sort((a, b) => b.probability - a.probability);
+
+      yield {
+        token,
+        logprob: tokenLogprob,
+        probability: Math.exp(tokenLogprob),
+        position: position++,
+        topAlternatives: topAlternatives.slice(0, 10),
+      };
     }
   }
 }

@@ -14,6 +14,11 @@ interface TokenProps {
 export function Token({ tokenData }: TokenProps) {
   const colorScheme = getTokenColorScheme(tokenData.probability);
 
+  // Handle undefined/null tokens
+  if (!tokenData.token) {
+    return null;
+  }
+
   // Visualize whitespace
   const displayToken = tokenData.token
     .replace(/ /g, '·')
